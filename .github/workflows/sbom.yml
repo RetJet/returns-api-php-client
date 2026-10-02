@@ -1,0 +1,133 @@
+name: SBOM
+
+# A software bill of materials for every tagged release, plus a vulnerability scan of it.
+#
+# Why per release and not per push: the SBOM answers "what exactly did we ship in vX", which
+# only means something for a tag, and it keeps the job off the Actions minute budget that
+# every push would spend.
+#
+# What it describes: this is a library without a committed composer.lock, so the SBOM lists
+# the runtime dependencies as resolved at release time (require-dev omitted). A project that
+# installs the SDK may resolve other versions within the same constraints; its own SBOM is the
+# authority for what it runs.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  # Pinned, with the checksum from the release's own SHA256SUMS, so a compromised download
+  # cannot run in a job that holds a write token.
+  OSV_SCANNER_VERSION: v2.6.0
+  OSV_SCANNER_SHA256: ca69b3d3cd08f889a49dc0a383122f71cc528b83803671df5fd874d97485b108
+
+jobs:
+  sbom:
+    name: Generate and scan
+    runs-on: ubuntu-latest
+    env:
+      # At job level because a step's own env is not visible to that step's `if`.
+      SENTRY_DSN: ${{ secrets.SENTRY_INFRA_DSN }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: json, curl, mbstring
+          coverage: none
+          tools: composer:v2
+
+      - name: Resolve runtime dependencies
+        run: composer update --no-dev --no-interaction --no-progress
+
+      # Installed globally so the plugin never appears in composer.json, where it would be
+      # something every consumer's `allow-plugins` has to decide about.
+      - name: Install the CycloneDX plugin
+        run: |
+          composer global config --no-interaction allow-plugins.cyclonedx/cyclonedx-php-composer true
+          composer global require --no-interaction --no-progress cyclonedx/cyclonedx-php-composer
+
+      # The *.cdx.json suffix is what osv-scanner uses to recognise a CycloneDX document.
+      - name: Generate the SBOM
+        run: |
+          composer CycloneDX:make-sbom \
+            --output-format=JSON \
+            --spec-version=1.6 \
+            --omit=dev \
+            --output-reproducible \
+            --output-file=returns-api-php-client.cdx.json
+
+      - name: Keep the SBOM with the run
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-${{ github.ref_name }}
+          path: returns-api-php-client.cdx.json
+
+      # Releases are written by hand, so the tag may exist before its release does. Attach
+      # when there is something to attach to; the artifact above holds the file either way.
+      - name: Attach to the GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" returns-api-php-client.cdx.json --clobber
+          else
+            echo "::notice::No release for $GITHUB_REF_NAME yet; the SBOM is in the run artifacts."
+          fi
+
+      - name: Install osv-scanner
+        run: |
+          curl -sSfL -o osv-scanner \
+            "https://github.com/google/osv-scanner/releases/download/${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          echo "${OSV_SCANNER_SHA256}  osv-scanner" | sha256sum --check --strict
+          chmod +x osv-scanner
+
+      # osv-scanner exits 1 when it finds something. That result is recorded here and acted on
+      # in the last step, so the report still goes out before the job turns red.
+      - name: Scan for known vulnerabilities
+        id: scan
+        run: |
+          set +e
+          ./osv-scanner scan source -L returns-api-php-client.cdx.json | tee osv-report.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -gt 1 ]; then
+            echo "::error::osv-scanner failed to run (exit $status)."
+            exit "$status"
+          fi
+          echo "found=$([ "$status" -eq 1 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      # Same route as the fleet's needrestart alert: one event into the Sentry `infra` project,
+      # whose rule e-mails the team. Skipped quietly until the secret exists.
+      - name: Report findings to Sentry
+        if: steps.scan.outputs.found == 'true' && env.SENTRY_DSN != ''
+        run: |
+          key=$(echo "$SENTRY_DSN" | sed -E 's#^https?://([^@]+)@.*#\1#')
+          host=$(echo "$SENTRY_DSN" | sed -E 's#^(https?://)[^@]+@([^/]+)/.*#\1\2#')
+          project=$(echo "$SENTRY_DSN" | sed -E 's#.*/([0-9]+)$#\1#')
+          summary=$(grep -m1 -E '^Total [0-9]+ package' osv-report.txt || echo 'osv-scanner reported vulnerabilities')
+          payload=$(jq -n \
+            --arg msg "SBOM scan: $GITHUB_REPOSITORY $GITHUB_REF_NAME - $summary" \
+            --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --arg repo "$GITHUB_REPOSITORY" --arg ref "$GITHUB_REF_NAME" \
+            '{message: $msg, level: "warning", logger: "sbom-scan",
+              tags: {repository: $repo, ref: $ref, check: "sbom-scan"},
+              extra: {run: $run}}')
+          curl -sSf -X POST "$host/api/$project/store/" \
+            -H 'Content-Type: application/json' \
+            -H "X-Sentry-Auth: Sentry sentry_version=7, sentry_client=sbom-scan/1.0, sentry_key=$key" \
+            -d "$payload"
+
+      - name: Fail on findings
+        if: steps.scan.outputs.found == 'true'
+        run: |
+          echo "::error::Known vulnerabilities in the runtime dependencies of $GITHUB_REF_NAME - see the scan step."
+          exit 1
