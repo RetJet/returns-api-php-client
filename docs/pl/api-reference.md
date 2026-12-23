@@ -122,8 +122,9 @@ $client->rmaRequests()->list(query: [
 ]);
 ```
 
-Wartość, której API nie przyjmuje, jest odrzucana z `400` (`ApiException`, szczegół podaje nazwę
-parametru), a nie pomijana.
+Wartość w złym formacie dla danego filtra jest odrzucana z `400` (`ApiException`, szczegół podaje
+nazwę parametru). `limit` spoza zakresu jest przycinany, a nie odrzucany, a nazwa parametru,
+której API nie zna, jest pomijana, więc literówka w nazwie filtra nie da błędu.
 
 ### RmaRequests - akcje
 

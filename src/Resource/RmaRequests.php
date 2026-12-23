@@ -69,8 +69,9 @@ final class RmaRequests extends AbstractResource
      *
      *     $rma->list(query: ['state' => 'new_request', 'starred' => true, 'sort' => '-created_at']);
      *
-     * A value the API does not accept is refused with 400, thrown as an ApiException whose
-     * detail names the parameter, rather than ignored.
+     * A value in the wrong format for its filter is refused with 400, thrown as an ApiException
+     * whose detail names the parameter. `limit` out of range is clamped rather than refused, and
+     * a parameter name the API does not know is ignored, so a misspelt filter fails silently.
      *
      * @param array<string, scalar|null> $query extra query parameters, merged with `page`
      *

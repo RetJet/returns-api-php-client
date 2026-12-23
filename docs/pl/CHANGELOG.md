@@ -17,9 +17,10 @@ w `resources/openapi.json` jest z niego odświeżona.
 
 - `rmaRequestStates()->list()` dla `GET /v1/rma-request-states`: stany workflow firmy, których
   kody `state` przyjmuje filtr `state`. Bez paginacji, więc nie wysyła `page`.
-- Filtry listy `GET /v1/rma-requests`, przekazywane do `rmaRequests()->list()` i `iterate()` jako
-  `$query`, teraz opisane: `limit`, `state`, `type`, `sale_channel`, `created_from`,
-  `created_to`, `deadline_from`, `deadline_to`, `starred`, `owner`, `tag`, `q` i `sort`.
+- Dwanaście filtrów, które API dodało do `GET /v1/rma-requests`, przekazywanych do
+  `rmaRequests()->list()` i `iterate()` jako `$query`: `state`, `type`, `sale_channel`,
+  `created_from`, `created_to`, `deadline_from`, `deadline_to`, `starred`, `owner`, `tag`, `q`
+  i `sort`. Są opisane razem z istniejącym wcześniej `limit`.
 - `OrderedProduct::$ean`.
 - `RmaRequestFollower::$userIdentifier`, identyfikator, który przyjmuje filtr `owner`.
 - `TimelineEntry::$senderType`, `$user` i `$assignedUser`. `user` był dotąd dostępny tylko w `raw()`.

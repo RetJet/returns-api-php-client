@@ -17,10 +17,10 @@ in `resources/openapi.json` is refreshed from it.
 
 - `rmaRequestStates()->list()` for `GET /v1/rma-request-states`: the company's workflow states,
   whose `state` codes the `state` filter takes. Not paginated, so it sends no `page`.
-- The list filters of `GET /v1/rma-requests`, passed through `rmaRequests()->list()` and
-  `iterate()` as `$query` and now documented: `limit`, `state`, `type`, `sale_channel`,
+- The twelve list filters the API added to `GET /v1/rma-requests`, passed through
+  `rmaRequests()->list()` and `iterate()` as `$query`: `state`, `type`, `sale_channel`,
   `created_from`, `created_to`, `deadline_from`, `deadline_to`, `starred`, `owner`, `tag`, `q`
-  and `sort`.
+  and `sort`. They are documented together with the existing `limit`.
 - `OrderedProduct::$ean`.
 - `RmaRequestFollower::$userIdentifier`, the identifier the `owner` filter takes.
 - `TimelineEntry::$senderType`, `$user` and `$assignedUser`. `user` used to stay in `raw()` only.

@@ -122,8 +122,9 @@ $client->rmaRequests()->list(query: [
 ]);
 ```
 
-A value the API does not accept is refused with `400` (`ApiException`, the detail names the
-parameter), not ignored.
+A value in the wrong format for its filter is refused with `400` (`ApiException`, the detail
+names the parameter). `limit` out of range is clamped rather than refused, and a parameter name
+the API does not know is ignored, so a misspelt filter fails silently.
 
 ### RmaRequests - actions
 
