@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0-beta.2] - 2026-12-23
+
 The API gained an operation, list filters and response members after 0.1.0-beta.1 was frozen,
 and moved to API Platform 4.4, which publishes the document as OpenAPI 3.2.0. The frozen copy
 in `resources/openapi.json` is refreshed from it.
@@ -34,6 +36,14 @@ in `resources/openapi.json` is refreshed from it.
   (`ConstraintViolation-json` to `ConstraintViolation`, `ConstraintViolation.jsonld-jsonld` to
   `ConstraintViolation.jsonld`) and Hydra members moved into shared `allOf` schemas. Responses on
   the wire are unchanged.
+
+### Not exercised
+
+`rmaRequestStates()->list()`, the list filters and the new members were checked against the
+document published by staging and against the gateway's code, not called with a real key.
+Responses on the wire did not change with the move to API Platform 4.4, apart from
+`application/problem+json` losing `; charset=utf-8`: the gateway compared the same requests on
+4.1 and 4.4 before the upgrade.
 
 ## [0.1.0-beta.1] - 2026-09-06
 
@@ -160,5 +170,6 @@ not**: creating a request, the fifteen single-request actions and the five bulk 
 change real returns, so they were left alone. Their paths and payload shapes match the document,
 and nothing beyond that is claimed for them.
 
-[Unreleased]: https://github.com/RetJet/returns-api-php-client/compare/v0.1.0-beta.1...HEAD
+[Unreleased]: https://github.com/RetJet/returns-api-php-client/compare/v0.1.0-beta.2...HEAD
+[0.1.0-beta.2]: https://github.com/RetJet/returns-api-php-client/releases/tag/v0.1.0-beta.2
 [0.1.0-beta.1]: https://github.com/RetJet/returns-api-php-client/releases/tag/v0.1.0-beta.1
