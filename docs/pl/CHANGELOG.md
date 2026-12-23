@@ -9,6 +9,8 @@ a projekt stosuje [wersjonowanie semantyczne](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.1.0-beta.2] - 2026-12-23
+
 API dostało operację, filtry listy i nowe człony odpowiedzi po zamrożeniu 0.1.0-beta.1 oraz
 przeszło na API Platform 4.4, które publikuje dokument jako OpenAPI 3.2.0. Zamrożona kopia
 w `resources/openapi.json` jest z niego odświeżona.
@@ -34,6 +36,13 @@ w `resources/openapi.json` jest z niego odświeżona.
   (`ConstraintViolation-json` na `ConstraintViolation`, `ConstraintViolation.jsonld-jsonld` na
   `ConstraintViolation.jsonld`), a człony Hydry przeszły do wspólnych schematów przez `allOf`.
   Odpowiedzi w przewodzie się nie zmieniają.
+
+### Niesprawdzone
+
+`rmaRequestStates()->list()`, filtry listy i nowe człony sprawdzono z dokumentem publikowanym
+przez staging i z kodem bramy, ale nie wywołano ich z prawdziwym kluczem. Przejście na API
+Platform 4.4 nie zmieniło odpowiedzi w przewodzie poza tym, że `application/problem+json` stracił
+`; charset=utf-8`: brama porównała te same żądania na 4.1 i 4.4 przed aktualizacją.
 
 ## [0.1.0-beta.1] - 2026-09-06
 
@@ -166,5 +175,6 @@ zakładanie zgłoszenia, piętnaście akcji jednostkowych i pięć operacji bulk
 zwroty, więc zostały nietknięte. Ich ścieżki i kształty payloadów zgadzają się z dokumentem
 i nic ponad to nie jest o nich twierdzone.
 
-[Unreleased]: https://github.com/RetJet/returns-api-php-client/compare/v0.1.0-beta.1...HEAD
+[Unreleased]: https://github.com/RetJet/returns-api-php-client/compare/v0.1.0-beta.2...HEAD
+[0.1.0-beta.2]: https://github.com/RetJet/returns-api-php-client/releases/tag/v0.1.0-beta.2
 [0.1.0-beta.1]: https://github.com/RetJet/returns-api-php-client/releases/tag/v0.1.0-beta.1
