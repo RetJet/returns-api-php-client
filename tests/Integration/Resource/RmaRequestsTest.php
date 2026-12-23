@@ -93,6 +93,25 @@ final class RmaRequestsTest extends TestCase
         self::assertSame('RMA-2024-001234', $page->member()[0]->identifier);
     }
 
+    public function testListSendsTheFiltersByTheirSpecNames(): void
+    {
+        $this->http->willRespondWithJson(200, Fixtures::load('rma_requests_page_1'));
+
+        $this->rmaRequests()->list(query: [
+            'state' => 'new_request,in_progress',
+            'starred' => true,
+            'owner' => 'me',
+            'created_from' => '2026-01-01',
+            'sort' => '-created_at',
+        ]);
+
+        $this->assertSentTo(
+            'GET',
+            'https://api.example.com/v1/rma-requests?state=new_request%2Cin_progress&starred=true&owner=me'
+                . '&created_from=2026-01-01&sort=-created_at&page=1',
+        );
+    }
+
     public function testListPage(): void
     {
         $this->http->willRespondWithJson(200, Fixtures::load('rma_requests_page_2'));
@@ -345,6 +364,7 @@ final class RmaRequestsTest extends TestCase
         self::assertContainsOnlyInstancesOf(RmaRequestFollower::class, $followers->member());
         self::assertSame('agent@company.com', $followers->member()[0]->email);
         self::assertSame(42, $followers->member()[0]->userId);
+        self::assertSame('12345', $followers->member()[0]->userIdentifier);
     }
 
     // ------------------------------------------------------------------- annotations
@@ -500,10 +520,31 @@ final class RmaRequestsTest extends TestCase
 
         $entry = $timeline->member()[0];
 
-        self::assertSame('status_change', $entry->type);
+        self::assertSame('message', $entry->type);
+        self::assertSame('customer', $entry->senderType);
+        self::assertSame('Product arrived damaged.', $entry->description);
         self::assertSame(1709913600, $entry->createdAt);
         self::assertTrue($entry->public);
-        self::assertArrayHasKey('user', $entry->raw(), 'user and data stay untyped in raw().');
+        self::assertNull($entry->user);
+        self::assertNull($entry->assignedUser);
+        self::assertArrayHasKey('data', $entry->raw(), 'data stays untyped in raw().');
+    }
+
+    public function testTimelineEntryCarriesTheUsersItConcerns(): void
+    {
+        $this->http->willRespondWithJson(200, Fixtures::hydraCollection([[
+            'id' => 7,
+            'type' => 'new_owner',
+            'senderType' => 'company',
+            'user' => ['id' => 3, 'identifier' => '111'],
+            'assignedUser' => ['id' => 5, 'identifier' => '222'],
+        ]], 1));
+
+        $entry = $this->rmaRequests()->timeline(1234)->member()[0];
+
+        self::assertSame('company', $entry->senderType);
+        self::assertSame(['id' => 3, 'identifier' => '111'], $entry->user);
+        self::assertSame(['id' => 5, 'identifier' => '222'], $entry->assignedUser);
     }
 
     // --------------------------------------------------- header-driven pagination

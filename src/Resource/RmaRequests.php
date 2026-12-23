@@ -54,6 +54,25 @@ final class RmaRequests extends AbstractResource
     /**
      * One page: GET /v1/rma-requests
      *
+     * $query takes the API's list parameters by their names in the spec, each a single value:
+     *
+     * - `limit` - records per page, 30 by default, at most 100;
+     * - `state` - state codes from rmaRequestStates()->list(), comma-separated;
+     * - `type` - `return` or `warranty`;
+     * - `sale_channel`, `tag` - ids, comma-separated;
+     * - `created_from`, `created_to`, `deadline_from`, `deadline_to` - dates as `YYYY-MM-DD`;
+     *   a deadline filter leaves closed requests out;
+     * - `starred` - bool;
+     * - `owner` - the owner's user identifier (RmaRequestFollower::$userIdentifier), or `me`;
+     * - `q` - full-text search, 3 to 100 characters;
+     * - `sort` - `created_at`, `updated_at`, `deadline` or `amount`, with `-` for descending.
+     *
+     *     $rma->list(query: ['state' => 'new_request', 'starred' => true, 'sort' => '-created_at']);
+     *
+     * A value in the wrong format for its filter is refused with 400, thrown as an ApiException
+     * whose detail names the parameter. `limit` out of range is clamped rather than refused, and
+     * a parameter name the API does not know is ignored, so a misspelt filter fails silently.
+     *
      * @param array<string, scalar|null> $query extra query parameters, merged with `page`
      *
      * @return ResourceCollection<RmaRequest>
@@ -65,6 +84,7 @@ final class RmaRequests extends AbstractResource
 
     /**
      * Every request across every page, fetched one page at a time as the iteration advances.
+     * $query takes the same list parameters as list().
      *
      * @param array<string, scalar|null> $query
      *

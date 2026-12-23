@@ -13,6 +13,7 @@ use RetJetApi\Returns\Resource\ItemResolutions;
 use RetJetApi\Returns\Resource\OrderedProducts;
 use RetJetApi\Returns\Resource\ReturnPoints;
 use RetJetApi\Returns\Resource\RmaRequests;
+use RetJetApi\Returns\Resource\RmaRequestStates;
 use RetJetApi\Returns\Resource\SaleChannels;
 
 /**
@@ -89,6 +90,14 @@ final readonly class Client
     public function rmaRequests(): RmaRequests
     {
         return new RmaRequests($this->transport);
+    }
+
+    /**
+     * The company's workflow states, for the `state` filter of rmaRequests()->list().
+     */
+    public function rmaRequestStates(): RmaRequestStates
+    {
+        return new RmaRequestStates($this->transport);
     }
 
     public function saleChannels(): SaleChannels

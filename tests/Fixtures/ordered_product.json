@@ -12,5 +12,6 @@
     "remoteOrder": "ORD-2024-5678",
     "orderId": "6889645408334",
     "productId": "SKU-9",
-    "lineId": "LINE-2"
+    "lineId": "LINE-2",
+    "ean": "5901234123457"
 }

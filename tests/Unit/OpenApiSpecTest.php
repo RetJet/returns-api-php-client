@@ -16,8 +16,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversNothing]
 final class OpenApiSpecTest extends TestCase
 {
-    private const EXPECTED_OPERATIONS = 34;
-    private const EXPECTED_PATHS = 30;
+    private const EXPECTED_OPERATIONS = 35;
+    private const EXPECTED_PATHS = 31;
 
     /** @var array<string, mixed> */
     private static array $spec;
@@ -33,9 +33,13 @@ final class OpenApiSpecTest extends TestCase
         self::$spec = $spec;
     }
 
-    public function testItIsAnOpenApi31Document(): void
+    /**
+     * 3.2.0 since the API moved to API Platform 4.4 (2026-12-23), which no longer emits 3.1.0.
+     * Tools that do not read 3.2 yet can fetch `/docs?spec_version=3.0.0`.
+     */
+    public function testItIsAnOpenApi32Document(): void
     {
-        self::assertSame('3.1.0', self::$spec['openapi'] ?? null);
+        self::assertSame('3.2.0', self::$spec['openapi'] ?? null);
         self::assertSame('RetJet API', self::dig(self::$spec, ['info'])['title'] ?? null);
     }
 
@@ -59,6 +63,7 @@ final class OpenApiSpecTest extends TestCase
             '/v1/sale-channels',
             '/v1/return-points',
             '/v1/ordered-products',
+            '/v1/rma-request-states',
         ];
 
         foreach ($expected as $path) {

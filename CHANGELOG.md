@@ -9,6 +9,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+The API gained an operation, list filters and response members after 0.1.0-beta.1 was frozen,
+and moved to API Platform 4.4, which publishes the document as OpenAPI 3.2.0. The frozen copy
+in `resources/openapi.json` is refreshed from it.
+
+### Added
+
+- `rmaRequestStates()->list()` for `GET /v1/rma-request-states`: the company's workflow states,
+  whose `state` codes the `state` filter takes. Not paginated, so it sends no `page`.
+- The twelve list filters the API added to `GET /v1/rma-requests`, passed through
+  `rmaRequests()->list()` and `iterate()` as `$query`: `state`, `type`, `sale_channel`,
+  `created_from`, `created_to`, `deadline_from`, `deadline_to`, `starred`, `owner`, `tag`, `q`
+  and `sort`. They are documented together with the existing `limit`.
+- `OrderedProduct::$ean`.
+- `RmaRequestFollower::$userIdentifier`, the identifier the `owner` filter takes.
+- `TimelineEntry::$senderType`, `$user` and `$assignedUser`. `user` used to stay in `raw()` only.
+
+### Changed
+
+- New constructor parameters of `OrderedProduct`, `RmaRequestFollower` and `TimelineEntry` sit
+  after the existing public ones and before `$raw`, so code that passes `$raw` positionally to
+  one of these constructors has to name it.
+- `resources/openapi.json` is OpenAPI 3.2.0. The error schemas are renamed
+  (`ConstraintViolation-json` to `ConstraintViolation`, `ConstraintViolation.jsonld-jsonld` to
+  `ConstraintViolation.jsonld`) and Hydra members moved into shared `allOf` schemas. Responses on
+  the wire are unchanged.
+
 ## [0.1.0-beta.1] - 2026-09-06
 
 First tagged release. The package covers the whole OpenAPI document as production serves it;

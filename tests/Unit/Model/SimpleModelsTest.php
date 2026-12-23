@@ -286,10 +286,13 @@ final class SimpleModelsTest extends TestCase
         $entry = TimelineEntry::fromArray(Fixtures::load('timeline_entry'));
 
         self::assertSame(2106, $entry->id);
-        self::assertSame('status_change', $entry->type);
+        self::assertSame('message', $entry->type);
+        self::assertSame('customer', $entry->senderType);
         self::assertSame(1709913600, $entry->createdAt);
-        self::assertSame('Status changed from "New" to "In Progress"', $entry->description);
+        self::assertSame('Product arrived damaged.', $entry->description);
         self::assertTrue($entry->public);
+        self::assertNull($entry->user);
+        self::assertNull($entry->assignedUser);
     }
 
     public function testTimelineEntryCreatedAtConvertsToUtcDateTimeImmutable(): void
@@ -301,16 +304,17 @@ final class SimpleModelsTest extends TestCase
     }
 
     /**
-     * user and data are declared as string[] in a spec that is demonstrably wrong about the
-     * other nested members too, so they stay in raw() until a live response settles it.
+     * The spec types user and assignedUser as untyped arrays, but the gateway builds both as
+     * `{id, identifier}` (RmaRequestTimeline::fromArray in rma-edge-api), so they are mapped.
+     * data is "not populated by the current mapping" and stays in raw().
      */
-    public function testTimelineEntryLeavesUserAndDataInRaw(): void
+    public function testTimelineEntryMapsUsersAndLeavesDataInRaw(): void
     {
         $entry = TimelineEntry::fromArray(Fixtures::load('timeline_entry'));
 
-        self::assertArrayNotHasKey('user', $entry->toArray());
+        self::assertArrayHasKey('user', $entry->toArray());
+        self::assertArrayHasKey('assignedUser', $entry->toArray());
         self::assertArrayNotHasKey('data', $entry->toArray());
-        self::assertArrayHasKey('user', $entry->raw());
         self::assertArrayHasKey('data', $entry->raw());
     }
 }
