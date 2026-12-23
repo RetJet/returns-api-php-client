@@ -67,6 +67,7 @@ final class FixturesMatchSpecTest extends TestCase
         yield 'timeline_entry' => ['timeline_entry', 'RmaRequestTimeline'];
         yield 'rma_request_item' => ['rma_request_item', 'RmaRequestItem'];
         yield 'rma_request_file' => ['rma_request_file', 'RmaRequestFile'];
+        yield 'rma_request_state_option' => ['rma_request_state_option', 'RmaRequestStateOption'];
     }
 
     #[DataProvider('fixtures')]

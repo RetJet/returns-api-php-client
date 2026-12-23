@@ -29,6 +29,7 @@ final readonly class OrderedProduct implements Model
         public ?string $orderId = null,
         public ?string $productId = null,
         public ?string $lineId = null,
+        public ?string $ean = null,
         private array $raw = [],
     ) {
     }
@@ -47,6 +48,7 @@ final readonly class OrderedProduct implements Model
             Hydration::string($data, 'orderId'),
             Hydration::string($data, 'productId'),
             Hydration::string($data, 'lineId'),
+            Hydration::string($data, 'ean'),
             $data,
         );
     }
@@ -65,6 +67,7 @@ final readonly class OrderedProduct implements Model
             'orderId' => $this->orderId,
             'productId' => $this->productId,
             'lineId' => $this->lineId,
+            'ean' => $this->ean,
         ];
     }
 

@@ -9,6 +9,31 @@ a projekt stosuje [wersjonowanie semantyczne](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+API dostało operację, filtry listy i nowe człony odpowiedzi po zamrożeniu 0.1.0-beta.1 oraz
+przeszło na API Platform 4.4, które publikuje dokument jako OpenAPI 3.2.0. Zamrożona kopia
+w `resources/openapi.json` jest z niego odświeżona.
+
+### Dodane
+
+- `rmaRequestStates()->list()` dla `GET /v1/rma-request-states`: stany workflow firmy, których
+  kody `state` przyjmuje filtr `state`. Bez paginacji, więc nie wysyła `page`.
+- Filtry listy `GET /v1/rma-requests`, przekazywane do `rmaRequests()->list()` i `iterate()` jako
+  `$query`, teraz opisane: `limit`, `state`, `type`, `sale_channel`, `created_from`,
+  `created_to`, `deadline_from`, `deadline_to`, `starred`, `owner`, `tag`, `q` i `sort`.
+- `OrderedProduct::$ean`.
+- `RmaRequestFollower::$userIdentifier`, identyfikator, który przyjmuje filtr `owner`.
+- `TimelineEntry::$senderType`, `$user` i `$assignedUser`. `user` był dotąd dostępny tylko w `raw()`.
+
+### Zmienione
+
+- Nowe parametry konstruktorów `OrderedProduct`, `RmaRequestFollower` i `TimelineEntry` stoją po
+  dotychczasowych publicznych, a przed `$raw`, więc kod przekazujący `$raw` pozycyjnie do któregoś
+  z tych konstruktorów musi go nazwać.
+- `resources/openapi.json` jest w OpenAPI 3.2.0. Schematy błędów mają nowe nazwy
+  (`ConstraintViolation-json` na `ConstraintViolation`, `ConstraintViolation.jsonld-jsonld` na
+  `ConstraintViolation.jsonld`), a człony Hydry przeszły do wspólnych schematów przez `allOf`.
+  Odpowiedzi w przewodzie się nie zmieniają.
+
 ## [0.1.0-beta.1] - 2026-09-06
 
 Pierwsze otagowane wydanie. Pakiet pokrywa całość dokumentu OpenAPI w postaci, w jakiej serwuje

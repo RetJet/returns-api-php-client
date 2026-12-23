@@ -15,6 +15,7 @@ use RetJetApi\Returns\Resource\ItemReasons;
 use RetJetApi\Returns\Resource\ItemResolutions;
 use RetJetApi\Returns\Resource\OrderedProducts;
 use RetJetApi\Returns\Resource\ReturnPoints;
+use RetJetApi\Returns\Resource\RmaRequestStates;
 use RetJetApi\Returns\Resource\SaleChannels;
 use RetJetApi\Returns\Tests\Support\Fixtures;
 use RetJetApi\Returns\Tests\Support\MockHttpClient;
@@ -34,6 +35,7 @@ use RetJetApi\Returns\Tests\Support\MockHttpClient;
 #[CoversClass(ItemConditions::class)]
 #[CoversClass(ItemReasons::class)]
 #[CoversClass(ItemResolutions::class)]
+#[CoversClass(RmaRequestStates::class)]
 final class ReadResourceTest extends TestCase
 {
     private MockHttpClient $http;
@@ -172,6 +174,7 @@ final class ReadResourceTest extends TestCase
         $this->assertGetWasSentTo('https://api.example.com/v1/ordered-products?page=1');
         self::assertSame('Premium Wireless Headphones', $page->member()[0]->name);
         self::assertSame(299.99, $page->member()[0]->price);
+        self::assertSame('5901234123457', $page->member()[0]->ean);
     }
 
     /**
@@ -245,6 +248,30 @@ final class ReadResourceTest extends TestCase
 
         $this->assertGetWasSentTo('https://api.example.com/v1/rma-request-items-resolutions/1');
         self::assertSame('Full refund', $resolution->labelTranslated);
+    }
+
+    // --------------------------------------------------------------------- RmaRequestStates
+
+    /**
+     * Not paginated: the operation declares no `page`, so the SDK sends none, unlike every
+     * other collection here.
+     */
+    public function testRmaRequestStatesListSendsNoPage(): void
+    {
+        $this->queueCollection([Fixtures::load('rma_request_state_option')]);
+
+        $states = $this->client()->rmaRequestStates()->list();
+
+        $this->assertGetWasSentTo('https://api.example.com/v1/rma-request-states');
+        self::assertCount(1, $states);
+        self::assertSame('new_request', $states->member()[0]->state);
+        self::assertSame('Nowe zgłoszenie', $states->member()[0]->labelTranslated);
+    }
+
+    public function testRmaRequestStatesHasNoItemMethod(): void
+    {
+        self::assertNotContains('get', get_class_methods(RmaRequestStates::class));
+        self::assertNotContains('iterate', get_class_methods(RmaRequestStates::class));
     }
 
     // --------------------------------------------------------------------- error paths

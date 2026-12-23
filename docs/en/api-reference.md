@@ -28,6 +28,7 @@ Resource accessors - one per resource, none of them memoised (the resources are 
 
 ```php
 $client->rmaRequests();      // RmaRequests
+$client->rmaRequestStates(); // RmaRequestStates
 $client->saleChannels();     // SaleChannels
 $client->returnPoints();     // ReturnPoints
 $client->orderedProducts();  // OrderedProducts
@@ -92,10 +93,37 @@ below (`/v1/rma-requests/{requestId}/…`) share one plural segment.
 
 | Method | Endpoint | Returns |
 |---|---|---|
-| `list(int $page = 1)` | `GET /v1/rma-requests?page=N` | `ResourceCollection<RmaRequest>` |
-| `iterate()` | `GET /v1/rma-requests`, then `view.next` | `Generator<int, RmaRequest>` |
+| `list(int $page = 1, array $query = [])` | `GET /v1/rma-requests?page=N` | `ResourceCollection<RmaRequest>` |
+| `iterate(array $query = [])` | `GET /v1/rma-requests`, then `view.next` | `Generator<int, RmaRequest>` |
 | `get(int $id)` | `GET /v1/rma-requests/{id}` | `RmaRequest` |
 | `create(CreateRmaRequest $request)` | `POST /v1/rma-requests` | `RmaRequest` - the only write that returns a model |
+
+`$query` takes the list filters by their names in the spec, one value each:
+
+| Parameter | Value |
+|---|---|
+| `limit` | records per page, 30 by default, at most 100 |
+| `state` | state codes from `rmaRequestStates()->list()`, comma-separated |
+| `type` | `return` or `warranty` |
+| `sale_channel`, `tag` | ids, comma-separated |
+| `created_from`, `created_to` | `YYYY-MM-DD` |
+| `deadline_from`, `deadline_to` | `YYYY-MM-DD`; closed requests are left out |
+| `starred` | `bool` |
+| `owner` | the owner's user identifier (`RmaRequestFollower::$userIdentifier`), or `me` |
+| `q` | full-text search, 3 to 100 characters |
+| `sort` | `created_at`, `updated_at`, `deadline` or `amount`; prefix `-` for descending |
+
+```php
+$client->rmaRequests()->list(query: [
+    'state' => 'new_request,in_progress',
+    'starred' => true,
+    'owner' => 'me',
+    'sort' => '-created_at',
+]);
+```
+
+A value the API does not accept is refused with `400` (`ApiException`, the detail names the
+parameter), not ignored.
 
 ### RmaRequests - actions
 
@@ -165,6 +193,10 @@ Identical shape, one model each. An item path is its collection path plus an id.
 | `itemConditions()` | `ItemConditions` | `GET /v1/rma-request-items-conditions` | `GET /v1/rma-request-items-conditions/{id}` |
 | `itemReasons()` | `ItemReasons` | `GET /v1/rma-request-items-reasons` | `GET /v1/rma-request-items-reasons/{id}` |
 | `itemResolutions()` | `ItemResolutions` | `GET /v1/rma-request-items-resolutions` | `GET /v1/rma-request-items-resolutions/{id}` |
+| `rmaRequestStates()` | `RmaRequestStates` | `GET /v1/rma-request-states`, `list()` only | **none** |
+
+`RmaRequestStates` returns the company's workflow states as `RmaRequestState` models. The
+endpoint is not paginated, so `list()` takes no page and sends none, and there is no `iterate()`.
 
 `OrderedProducts` has no `get()` because the API publishes no `/v1/ordered-products/{id}`
 operation. A resource without an item endpoint throws `ConfigurationException::noItemEndpoint()`
@@ -363,6 +395,9 @@ A file attached to an RMA request - a document the returns process generated
 | `$state` | `?string` | the underlying workflow state the label belongs to |
 | `$labelColor` | `?string` | |
 
+Also the model of `rmaRequestStates()->list()` (`RmaRequestStateOption` in the spec), where
+`$state` is the code the `state` filter of `rmaRequests()->list()` takes.
+
 ### RmaRequestFollower
 
 Every member describes the **user**, never the RMA request - this is the only action schema
@@ -374,8 +409,10 @@ with no member for the request itself, which the path carries alone.
 | `$email` | `?string` | |
 | `$name` | `?string` | |
 | `$userId` | `?int` | "User ID to follow/unfollow" |
+| `$userIdentifier` | `?string` | the identifier the `owner` filter of `rmaRequests()->list()` takes |
 
-`$id` and `$userId` look redundant and which one a live response fills in is unconfirmed.
+A follower read from `followers()` carries `$id` (the company user's id) and `$userIdentifier`;
+`$email` and `$name` are not filled in today. `$userId` belongs to the add/remove payload.
 
 ### TimelineEntry
 
@@ -388,12 +425,14 @@ with no member for the request itself, which the path carries alone.
 | `$createdAt` | `?int` | Unix seconds |
 | `$description` | `?string` | |
 | `$public` | `?bool` | visible to the customer, or internal only |
+| `$senderType` | `?string` | who caused the entry: `customer`, `company`, `new_request` or `autorule` |
+| `$user` | `?array` | the company user who caused it, `{id, identifier}`; `null` for customer or system entries |
+| `$assignedUser` | `?array` | for owner and follow entries, the company user they concern, `{id, identifier}` |
 
 `createdAtAsDateTime()` returns `$createdAt` as a UTC `DateTimeImmutable`, or `null` when it is
 `null`.
 
-`user` and `data` stay in `raw()`: the spec declares both as `string[]`, which does not match
-what an actor reference and an event payload can plausibly be.
+`data` stays in `raw()`: the API does not fill it in today.
 
 ### SaleChannel
 
@@ -444,8 +483,9 @@ endpoint.
 | `$orderId` | `?string` |
 | `$productId` | `?string` |
 | `$lineId` | `?string` |
+| `$ean` | `?string` |
 
-`$orderId`, `$productId` and `$lineId` are the sale channel's own identifiers - pass them back
+`$ean` is the barcode, when the sale channel carries one. `$orderId`, `$productId` and `$lineId` are the sale channel's own identifiers - pass them back
 as `CreateRmaRequestItem::$orderId`/`$productId`/`$lineId` when creating a return.
 
 ### ItemCondition, ItemReason, ItemResolution

@@ -20,7 +20,13 @@ use DateTimeImmutable;
 final readonly class TimelineEntry implements Model
 {
     /**
-     * @param array<string, mixed> $raw
+     * `user` is the company user who caused the entry and `assignedUser` the one an owner or
+     * follow entry is about, each as `{id, identifier}`; both are null when they do not apply.
+     * `senderType` says who caused the entry: `customer`, `company`, `new_request` or `autorule`.
+     *
+     * @param array<string, mixed>|null $user
+     * @param array<string, mixed>|null $assignedUser
+     * @param array<string, mixed>      $raw
      */
     public function __construct(
         public ?int $id = null,
@@ -28,6 +34,9 @@ final readonly class TimelineEntry implements Model
         public ?int $createdAt = null,
         public ?string $description = null,
         public ?bool $public = null,
+        public ?string $senderType = null,
+        public ?array $user = null,
+        public ?array $assignedUser = null,
         private array $raw = [],
     ) {
     }
@@ -40,6 +49,9 @@ final readonly class TimelineEntry implements Model
             Hydration::int($data, 'createdAt'),
             Hydration::string($data, 'description'),
             Hydration::bool($data, 'public'),
+            Hydration::string($data, 'senderType'),
+            Hydration::object($data, 'user'),
+            Hydration::object($data, 'assignedUser'),
             $data,
         );
     }
@@ -52,6 +64,9 @@ final readonly class TimelineEntry implements Model
             'createdAt' => $this->createdAt,
             'description' => $this->description,
             'public' => $this->public,
+            'senderType' => $this->senderType,
+            'user' => $this->user,
+            'assignedUser' => $this->assignedUser,
         ];
     }
 

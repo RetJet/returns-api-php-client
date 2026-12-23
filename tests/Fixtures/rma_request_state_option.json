@@ -1,0 +1,9 @@
+{
+    "@context": "/contexts/RmaRequestStateOption",
+    "@id": "/.well-known/genid/state-option-1",
+    "@type": "RmaRequestStateOption",
+    "state": "new_request",
+    "label": "New request",
+    "labelTranslated": "Nowe zgłoszenie",
+    "labelColor": "#3b82f6"
+}

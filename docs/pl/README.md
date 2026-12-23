@@ -101,7 +101,7 @@ $client = Client::builder()
 
 ## Endpointy
 
-Pokryte są wszystkie 34 operacje z dokumentu OpenAPI plus jeden endpoint, który istnieje
+Pokryte są wszystkie 35 operacji z dokumentu OpenAPI plus jeden endpoint, który istnieje
 wyłącznie w dokumentacji Hydra. Nazewnictwo jest regularne: kolekcja, jej elementy i każda akcja
 dzielą jeden człon w liczbie mnogiej (`/v1/sale-channels` oraz `/v1/sale-channels/{id}`). Nie
 zawsze tak było - do 09.2026 elementy i akcje leżały pod członem w liczbie pojedynczej - więc
@@ -111,7 +111,7 @@ klient napisany pod starszy opis tego API trafia w adresy zwracające dziś 404.
 
 | Operacja | Metoda |
 |---|---|
-| `GET /v1/rma-requests` | `$client->rmaRequests()->list(page: 1)` · `iterate()` |
+| `GET /v1/rma-requests` | `$client->rmaRequests()->list(page: 1, query: [...])` · `iterate()` - filtry w [referencji API](https://github.com/RetJet/returns-api-php-client/blob/main/docs/pl/api-reference.md#rmarequests---kolekcja-i-item) |
 | `GET /v1/rma-requests/{id}` | `$client->rmaRequests()->get($id)` |
 | `POST /v1/rma-requests` | `$client->rmaRequests()->create(new CreateRmaRequest(...))` |
 
@@ -163,6 +163,7 @@ Każda akcja przyjmuje `$requestId` jako pierwszy argument. Nie ma obiektu pośr
 | `GET /v1/rma-request-items-reasons/{id}` | `$client->itemReasons()->get($id)` |
 | `GET /v1/rma-request-items-resolutions` | `$client->itemResolutions()->list(page: 1)` · `iterate()` |
 | `GET /v1/rma-request-items-resolutions/{id}` | `$client->itemResolutions()->get($id)` |
+| `GET /v1/rma-request-states` | `$client->rmaRequestStates()->list()` |
 
 `orderedProducts()` celowo nie ma `get()`: API nie publikuje operacji
 `/v1/ordered-product/{id}`.

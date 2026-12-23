@@ -11,8 +11,9 @@ namespace RetJetApi\Returns\Model;
  * "User ID of the follower" and `userId` as "User ID to follow/unfollow". This is the only
  * action schema with no member for the request itself, which is carried by the path alone.
  *
- * `id` and `userId` therefore look redundant, and which one a live response fills in is
- * unconfirmed.
+ * A follower read from followers() carries `id`, the company user's id, and `userIdentifier`,
+ * the identifier the `owner` filter of RmaRequests::list() expects. `email` and `name` are
+ * not filled in today. `userId` belongs to the add/remove payload, not to the listed follower.
  */
 final readonly class RmaRequestFollower implements Model
 {
@@ -24,6 +25,7 @@ final readonly class RmaRequestFollower implements Model
         public ?string $email = null,
         public ?string $name = null,
         public ?int $userId = null,
+        public ?string $userIdentifier = null,
         private array $raw = [],
     ) {
     }
@@ -35,6 +37,7 @@ final readonly class RmaRequestFollower implements Model
             Hydration::string($data, 'email'),
             Hydration::string($data, 'name'),
             Hydration::int($data, 'userId'),
+            Hydration::string($data, 'userIdentifier'),
             $data,
         );
     }
@@ -46,6 +49,7 @@ final readonly class RmaRequestFollower implements Model
             'email' => $this->email,
             'name' => $this->name,
             'userId' => $this->userId,
+            'userIdentifier' => $this->userIdentifier,
         ];
     }
 
